@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OT Cybersecurity Dashboard — HREPL Solar</title>
+<style>
+:root{--bg:#030a12;--surface:#071424;--panel:#091c30;--border:#0d2e4a;--border2:#0f3a5e;--accent:#00c8ff;--accent2:#00ff9d;--danger:#ff3b5c;--warn:#ffb800;--text:#cde4f5;--muted:#4a7a9b;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif;font-size:13px;min-height:100vh;}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,.5);}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.logo{height:38px;}
+.main-title{font-size:17px;font-weight:700;letter-spacing:.5px;color:#fff;}
+.sub-title{font-size:11px;color:var(--muted);letter-spacing:.5px;margin-top:1px;}
+.topbar-center{display:flex;align-items:center;}
+.sys-status{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--accent2);letter-spacing:1px;font-family:monospace;}
+.blink-dot{width:8px;height:8px;border-radius:50%;background:var(--accent2);box-shadow:0 0 8px var(--accent2);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.topbar-right{display:flex;align-items:center;gap:14px;}
+.user-info{display:flex;align-items:center;gap:6px;font-family:monospace;font-size:12px;color:var(--muted);}
+.user-role{color:var(--accent);text-transform:uppercase;letter-spacing:1px;}
+.clock-display{font-family:monospace;font-size:12px;color:var(--muted);}
+.btn-logout{display:flex;align-items:center;gap:5px;padding:7px 13px;background:rgba(255,59,92,.1);border:1px solid rgba(255,59,92,.35);color:var(--danger);border-radius:4px;font-size:13px;font-weight:600;cursor:pointer;transition:.2s;}
+.btn-logout:hover{background:rgba(255,59,92,.22);}
+
+/* FILTER BAR */
+.filter-bar{display:flex;align-items:center;gap:10px;padding:10px 24px;background:rgba(7,20,36,.9);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.filter-label{font-family:monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+.filter-select{padding:6px 10px;background:rgba(0,0,0,.4);border:1px solid var(--border);color:var(--text);border-radius:4px;font-size:13px;outline:none;cursor:pointer;}
+.filter-select:hover,.filter-select:focus{border-color:var(--accent);}
+.btn-export{margin-left:auto;padding:6px 14px;background:rgba(0,200,255,.1);border:1px solid rgba(0,200,255,.3);color:var(--accent);border-radius:4px;font-size:13px;font-weight:600;cursor:pointer;transition:.2s;}
+.btn-export:hover{background:rgba(0,200,255,.2);}
+
+/* PAGE */
+.page-content{padding:20px 24px;}
+.section-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;margin-top:22px;}
+.section-header:first-child{margin-top:0;}
+.section-icon{font-size:15px;}
+.section-title{font-size:14px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--accent);white-space:nowrap;}
+.section-line{flex:1;height:1px;background:linear-gradient(90deg,var(--border2),transparent);}
+
+/* KPI */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;margin-bottom:8px;}
+.kpi-card{background:var(--panel);border:1px solid var(--border);border-top:2px solid var(--accent);border-radius:6px;padding:14px 16px;transition:.2s;}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:0 0 18px rgba(0,200,255,.2);}
+.kpi-card.warn{border-top-color:var(--warn);}.kpi-card.danger{border-top-color:var(--danger);}.kpi-card.good{border-top-color:var(--accent2);}
+.kpi-icon{font-size:18px;margin-bottom:6px;display:block;}
+.kpi-label{font-family:monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;}
+.kpi-value{font-size:26px;font-weight:700;line-height:1;color:#fff;}
+.kpi-card.warn .kpi-value{color:var(--warn);}.kpi-card.danger .kpi-value{color:var(--danger);}.kpi-card.good .kpi-value{color:var(--accent2);}
+
+/* RISK BAND */
+.risk-band{margin:14px 0;padding:12px 16px;background:var(--panel);border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;gap:16px;}
+.risk-band-label{font-family:monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;white-space:nowrap;}
+.risk-bar-outer{flex:1;height:11px;background:rgba(0,0,0,.4);border-radius:5px;border:1px solid var(--border);overflow:hidden;}
+.risk-bar-inner{height:100%;border-radius:5px;transition:width .8s;}
+.risk-band-score{font-size:19px;font-weight:700;color:#fff;white-space:nowrap;}
+
+/* TWO COL */
+.two-col{display:grid;grid-template-columns:1fr 400px;gap:16px;margin-top:14px;}
+@media(max-width:1100px){.two-col{grid-template-columns:1fr;}}
+
+/* PANELS */
+.table-panel,.arch-panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.panel-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(0,0,0,.2);border-bottom:1px solid var(--border);font-size:13px;font-weight:600;letter-spacing:.5px;}
+.badge{font-family:monospace;font-size:11px;color:var(--muted);background:rgba(0,0,0,.3);padding:2px 8px;border-radius:10px;border:1px solid var(--border);}
+
+/* TABLE */
+.table-scroll{overflow-x:auto;max-height:400px;overflow-y:auto;}
+.table-scroll::-webkit-scrollbar{width:5px;height:5px;}.table-scroll::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+#assetTable{width:100%;border-collapse:collapse;}
+#assetTable th{position:sticky;top:0;padding:9px 12px;background:#020e1e;font-family:monospace;font-size:10px;color:var(--accent);text-transform:uppercase;letter-spacing:1px;font-weight:400;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap;}
+#assetTable td{padding:8px 12px;border-bottom:1px solid rgba(13,46,74,.4);font-size:12px;color:var(--text);}
+#assetTable tbody tr{cursor:pointer;transition:.15s;}
+#assetTable tbody tr:hover{background:rgba(0,200,255,.06);}
+.badge-high{display:inline-block;padding:2px 7px;border-radius:3px;font-family:monospace;font-size:10px;background:rgba(255,59,92,.15);border:1px solid rgba(255,59,92,.4);color:var(--danger);}
+.badge-medium{display:inline-block;padding:2px 7px;border-radius:3px;font-family:monospace;font-size:10px;background:rgba(255,184,0,.12);border:1px solid rgba(255,184,0,.4);color:var(--warn);}
+.badge-pending{display:inline-block;padding:2px 7px;border-radius:3px;font-family:monospace;font-size:10px;background:rgba(255,184,0,.1);border:1px solid rgba(255,184,0,.3);color:var(--warn);}
+.badge-done{display:inline-block;padding:2px 7px;border-radius:3px;font-family:monospace;font-size:10px;background:rgba(0,255,157,.1);border:1px solid rgba(0,255,157,.3);color:var(--accent2);}
+.dot-yes{color:var(--accent2);font-weight:700;}.dot-no{color:var(--danger);font-weight:700;}
+
+/* ARCH PANEL */
+.arch-body{overflow:hidden;position:relative;height:380px;background:rgba(0,0,0,.2);border-radius:0 0 8px 8px;cursor:grab;}
+.arch-body.grabbing{cursor:grabbing;}
+.arch-img-wrap{position:absolute;top:50%;left:50%;transform-origin:center;will-change:transform;user-select:none;}
+.diagram{display:block;max-width:none;border-radius:4px;pointer-events:none;user-select:none;-webkit-user-drag:none;}
+.no-diagram{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--muted);font-family:monospace;font-size:12px;text-align:center;line-height:1.6;cursor:default;}
+.no-diagram span{font-size:34px;opacity:.4;}
+/* zoom controls bar */
+.arch-zoom-bar{display:flex;align-items:center;gap:6px;padding:6px 10px;background:rgba(0,0,0,.45);border-bottom:1px solid var(--border);flex-wrap:wrap;}
+.arch-zoom-btn{display:inline-flex;align-items:center;padding:3px 9px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--text);border-radius:3px;font-size:12px;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap;}
+.arch-zoom-btn:hover{background:rgba(0,200,255,.15);border-color:var(--accent);color:var(--accent);}
+.arch-zoom-pct{font-family:monospace;font-size:12px;color:var(--accent2);min-width:38px;text-align:center;}
+.arch-zoom-hint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-family:monospace;font-size:10px;color:rgba(255,255,255,.3);white-space:nowrap;pointer-events:none;letter-spacing:.5px;}
+
+/* DRAWER */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;backdrop-filter:blur(4px);}
+.drawer{position:fixed;top:0;right:0;width:410px;height:100vh;background:var(--panel);border-left:1px solid var(--border);box-shadow:-8px 0 40px rgba(0,0,0,.5);z-index:201;display:flex;flex-direction:column;overflow:hidden;}
+.drawer.hidden{display:none!important;}
+.drawer-header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;background:rgba(0,0,0,.3);border-bottom:1px solid var(--border);border-left:3px solid var(--accent);}
+.drawer-title{font-size:16px;font-weight:700;letter-spacing:.5px;}
+.drawer-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;padding:4px 8px;border-radius:4px;transition:.2s;}
+.drawer-close:hover{color:var(--danger);background:rgba(255,59,92,.1);}
+.drawer-body{flex:1;overflow-y:auto;padding:14px;}
+.drawer-body::-webkit-scrollbar{width:4px;}.drawer-body::-webkit-scrollbar-thumb{background:var(--border2);}
+.drawer-section{font-family:monospace;font-size:9px;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin:14px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--border);}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.detail-item{display:flex;flex-direction:column;gap:3px;padding:7px 9px;background:rgba(0,0,0,.25);border-radius:4px;border:1px solid rgba(13,46,74,.6);}
+.dk{font-family:monospace;font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.dv{font-size:13px;color:#fff;font-weight:500;}
+.dv.mono{font-family:monospace;font-size:12px;}
+.risk-meter-wrap{display:flex;align-items:center;gap:10px;margin:10px 0;}
+.risk-meter{flex:1;height:10px;background:rgba(0,0,0,.4);border-radius:5px;border:1px solid var(--border);overflow:hidden;}
+.risk-fill{height:100%;border-radius:5px;transition:width .6s;}
+.risk-score{font-size:20px;font-weight:700;}
+.action-box{margin-top:8px;padding:10px 12px;border-radius:6px;font-size:13px;line-height:1.5;font-weight:500;}
+.action-box.critical{background:rgba(255,59,92,.1);border:1px solid rgba(255,59,92,.3);color:var(--danger);}
+.action-box.partial{background:rgba(255,184,0,.1);border:1px solid rgba(255,184,0,.3);color:var(--warn);}
+.action-box.ok{background:rgba(0,255,157,.07);border:1px solid rgba(0,255,157,.25);color:var(--accent2);}
+
+/* UTILITIES */
+.hidden{display:none!important;}
+
+
+</style>
+</head>
+<body>
+
+<script>
+(function(){
+  if(localStorage.getItem('auth')!=='true'){window.location.href='login.html';return;}
+  if(Date.now()-localStorage.getItem('time')>15*60*1000){localStorage.clear();window.location.href='login.html';}
+})();
+</script>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <img src="logo.png" class="logo" alt="HREPL">
+    <div>
+      <div class="main-title">OT Asset &amp; VAPT Monitoring</div>
+      <div class="sub-title">HREPL Solar Cybersecurity Dashboard</div>
+    </div>
+  </div>
+  <div class="topbar-center">
+    <div class="sys-status"><span class="blink-dot"></span>SYSTEM NOMINAL</div>
+  </div>
+  <div class="topbar-right">
+    <div class="user-info">👤 <span id="userRole" class="user-role">—</span></div>
+    <div class="clock-display" id="clockDisplay">—</div>
+    <button onclick="logout()" class="btn-logout">⏏ Logout</button>
+  </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <span class="filter-label">📍 SITE</span>
+  <select id="siteSelect" class="filter-select"></select>
+  <span class="filter-label">⚙ SYSTEM</span>
+  <select id="systemFilter" class="filter-select">
+    <option value="All">All Systems</option>
+    <option value="SCADA">SCADA</option>
+    <option value="Network">Network</option>
+  </select>
+  <span class="filter-label">🔴 CRITICALITY</span>
+  <select id="critFilter" class="filter-select">
+    <option value="All">All</option>
+    <option value="High">High</option>
+    <option value="Medium">Medium</option>
+  </select>
+  <span class="filter-label">📋 VAPT</span>
+  <select id="vaptFilter" class="filter-select">
+    <option value="All">All</option>
+    <option value="Pending">Pending</option>
+    <option value="Completed">Completed</option>
+  </select>
+  <button onclick="exportCSV()" class="btn-export">⬇ Export CSV</button>
+</div>
+
+<!-- MAIN -->
+<div class="page-content">
+
+  <div class="section-header">
+    <span class="section-icon">📊</span>
+    <span class="section-title">Asset Summary</span>
+    <span class="section-line"></span>
+  </div>
+  <div id="cards" class="kpi-grid"></div>
+
+  <div class="section-header">
+    <span class="section-icon">🛡</span>
+    <span class="section-title">Cybersecurity Posture</span>
+    <span class="section-line"></span>
+  </div>
+  <div id="security" class="kpi-grid"></div>
+
+  <div class="risk-band" id="riskBand"></div>
+
+  <div class="two-col">
+    <!-- TABLE -->
+    <div class="table-panel">
+      <div class="panel-header">
+        <span>🗂 Asset Inventory</span>
+        <span id="tableCount" class="badge">0 assets</span>
+      </div>
+      <div class="table-scroll">
+        <table id="assetTable">
+          <thead><tr>
+            <th>Zone</th><th>System</th><th>Asset Type</th>
+            <th>Make / Model</th><th>IP Address</th>
+            <th>Criticality</th><th>VAPT</th><th>AV</th><th>EDR</th>
+          </tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ARCHITECTURE -->
+    <div class="arch-panel">
+      <div class="panel-header">
+        <span>🗺 Site Architecture</span>
+        <span id="siteName" class="badge">—</span>
+      </div>
+      <!-- Zoom controls bar -->
+      <div class="arch-zoom-bar" id="archZoomBar" style="display:none">
+        <button class="arch-zoom-btn" onclick="aZoomIn()">＋</button>
+        <span class="arch-zoom-pct" id="archZoomPct">100%</span>
+        <button class="arch-zoom-btn" onclick="aZoomOut()">－</button>
+        <button class="arch-zoom-btn" onclick="aZoomReset()">⊙ Reset</button>
+        <button class="arch-zoom-btn" onclick="aZoomFit()">⛶ Fit</button>
+      </div>
+      <!-- Diagram viewport -->
+      <div class="arch-body" id="archBody">
+        <div class="arch-img-wrap" id="archImgWrap">
+          <img id="diagram" class="diagram" src="" alt="" style="display:none">
+        </div>
+        <div id="noDiagram" class="no-diagram">
+          <span>📐</span><div>No diagram available<br>for this site</div>
+        </div>
+        <span class="arch-zoom-hint" id="archHint" style="display:none">Scroll to zoom · Drag to pan · Double-click to reset</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- DRAWER -->
+<div id="drawer" class="drawer hidden">
+  <div class="drawer-header">
+    <span class="drawer-title" id="drawerTitle">Asset Details</span>
+    <button onclick="closeDrawer()" class="drawer-close">✕</button>
+  </div>
+  <div class="drawer-body">
+    <div class="drawer-section">IDENTIFICATION</div>
+    <div class="detail-grid">
+      <div class="detail-item"><span class="dk">Asset Type</span><span class="dv" id="d_name">—</span></div>
+      <div class="detail-item"><span class="dk">IP Address</span><span class="dv mono" id="d_ip">—</span></div>
+      <div class="detail-item"><span class="dk">System</span><span class="dv" id="d_system">—</span></div>
+      <div class="detail-item"><span class="dk">Zone</span><span class="dv" id="d_zone">—</span></div>
+      <div class="detail-item"><span class="dk">Make</span><span class="dv" id="d_vendor">—</span></div>
+      <div class="detail-item"><span class="dk">Model</span><span class="dv" id="d_model">—</span></div>
+    </div>
+    <div class="drawer-section">SECURITY STATUS</div>
+    <div class="detail-grid">
+      <div class="detail-item"><span class="dk">Patch Level</span><span class="dv" id="d_patch">—</span></div>
+      <div class="detail-item"><span class="dk">Last VAPT Scan</span><span class="dv" id="d_vapt">—</span></div>
+      <div class="detail-item"><span class="dk">Open Ports</span><span class="dv mono" id="d_ports">—</span></div>
+      <div class="detail-item"><span class="dk">Default Password</span><span class="dv" id="d_defpwd">—</span></div>
+      <div class="detail-item"><span class="dk">Antivirus</span><span class="dv" id="d_av">—</span></div>
+      <div class="detail-item"><span class="dk">EDR</span><span class="dv" id="d_edr">—</span></div>
+      <div class="detail-item"><span class="dk">FW Rules Reviewed</span><span class="dv" id="d_fw">—</span></div>
+    </div>
+    <div class="drawer-section">RISK ASSESSMENT</div>
+    <div class="risk-meter-wrap">
+      <div class="risk-meter"><div class="risk-fill" id="d_riskFill"></div></div>
+      <span class="risk-score" id="d_risk">—</span>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-item"><span class="dk">Compliance</span><span class="dv" id="d_compliance">—</span></div>
+      <div class="detail-item"><span class="dk">Criticality</span><span class="dv" id="d_crit">—</span></div>
+    </div>
+    <div class="action-box" id="d_action"></div>
+  </div>
+</div>
+<div id="overlay" class="overlay hidden" onclick="closeDrawer()"></div>
+
+<script>
+/* ===== AUTH ===== */
+(function(){
+  var r=localStorage.getItem('role')||'viewer';
+  var el=document.getElementById('userRole');
+  if(el) el.textContent=r.toUpperCase();
+})();
+
+/* ===== CLOCK ===== */
+function updateClock(){
+  var el=document.getElementById('clockDisplay');if(!el)return;
+  var n=new Date();
+  el.textContent=n.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})+' · '+n.toLocaleTimeString('en-IN',{hour12:false});
+}
+setInterval(updateClock,1000);updateClock();
+function logout(){localStorage.clear();window.location.href='login.html';}
+
+/* ===== DATA ===== */
+var allData=[
+  {"Site":"KRPL","Location":"L2","Zone":"L2","System":"SCADA","Asset Type":"Suryalogix Data Logger","Make":"Suryalogix","Model":"SuryaLog Mega","IP Address":"192.167.168.12","Criticality":"High","Architecture File":"KRPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL","Location":"L2","Zone":"L2","System":"SCADA","Asset Type":"Ethernet Converter","Make":"Suryalogix","Model":"Suryalog Ethernet Convertor","IP Address":"192.167.168.11","Criticality":"High","Architecture File":"KRPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL","Location":"L2","Zone":"L2","System":"SCADA","Asset Type":"Industrial Router","Make":"Sheetal Wireless","Model":"SW-245 Industrial Router","IP Address":"192.167.168.17","Criticality":"High","Architecture File":"KRPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL","Location":"L2","Zone":"L2","System":"Network","Asset Type":"L2 Switch","Make":"FL","Model":"FL Switch 1018N","IP Address":"-","Criticality":"Medium","Architecture File":"KRPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL","Location":"L3","Zone":"L3","System":"SCADA","Asset Type":"OWS","Make":"Suryalogix","Model":"-","IP Address":"192.167.168.5","Criticality":"High","Architecture File":"KRPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL","Location":"L3","Zone":"L3","System":"Network","Asset Type":"Firewall","Make":"Sophos","Model":"Sophos XGS-107","IP Address":"192.167.168.1","Criticality":"High","Architecture File":"KRPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL","Location":"L3","Zone":"L3","System":"Network","Asset Type":"L3 Switch","Make":"D-Link","Model":"DGS-1210","IP Address":"-","Criticality":"High","Architecture File":"KRPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL","Location":"L3.5","Zone":"L3.5","System":"Network","Asset Type":"Secure Edge Machine","Make":"HP","Model":"-","IP Address":"192.167.168.22","Criticality":"High","Architecture File":"KRPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL","Location":"L4","Zone":"L4","System":"Network","Asset Type":"Router","Make":"Airtel","Model":"-","IP Address":"152.52.182.86","Criticality":"Medium","Architecture File":"KRPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL1","Location":"L2","Zone":"L2","System":"SCADA","Asset Type":"Data Logger","Make":"Futr","Model":"EnerMAN ET-iLOG","IP Address":"-","Criticality":"High","Architecture File":"KRPL1.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL1","Location":"L2","Zone":"L2","System":"SCADA","Asset Type":"MODBUS Gateway","Make":"4G LAN MAX Series","Model":"WT 460M","IP Address":"192.168.1.2","Criticality":"High","Architecture File":"KRPL1.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL1","Location":"L3","Zone":"L3","System":"SCADA","Asset Type":"OWS","Make":"Futr","Model":"-","IP Address":"192.168.31.131","Criticality":"High","Architecture File":"KRPL1.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL1","Location":"L3","Zone":"L3","System":"Network","Asset Type":"Firewall","Make":"Sophos","Model":"Sophos XGS-107","IP Address":"192.168.1.1","Criticality":"High","Architecture File":"KRPL1.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL1","Location":"L3","Zone":"L3","System":"Network","Asset Type":"Switch","Make":"D-Link","Model":"DGS-1210","IP Address":"-","Criticality":"High","Architecture File":"KRPL1.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"KRPL1","Location":"L4","Zone":"L4","System":"Network","Asset Type":"Router","Make":"Jio-Fiber","Model":"-","IP Address":"152.58.31.12","Criticality":"Medium","Architecture File":"KRPL1.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"SETPL","Location":"L3","Zone":"L3","System":"SCADA","Asset Type":"OWS","Make":"Cogneta","Model":"-","IP Address":"192.168.4.30","Criticality":"High","Architecture File":"SETPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"SETPL","Location":"L2","Zone":"L2","System":"SCADA","Asset Type":"PLC","Make":"ABB","Model":"-","IP Address":"-","Criticality":"High","Architecture File":"SETPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"SETPL","Location":"L2","Zone":"L2","System":"SCADA","Asset Type":"OT Switch","Make":"Cisco","Model":"Cisco (SF300-24)","IP Address":"-","Criticality":"High","Architecture File":"SETPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"SETPL","Location":"L3","Zone":"L3","System":"SCADA","Asset Type":"Ethernet OT Switch","Make":"RSB20","Model":"-","IP Address":"-","Criticality":"High","Architecture File":"SETPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"SETPL","Location":"L3","Zone":"L3","System":"Network","Asset Type":"L3 Switch","Make":"D-Link","Model":"DGS-1210-10","IP Address":"-","Criticality":"High","Architecture File":"SETPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"SETPL","Location":"L3","Zone":"L3","System":"Network","Asset Type":"Firewall","Make":"Sophos","Model":"Sophos XGS-107","IP Address":"-","Criticality":"High","Architecture File":"SETPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"SETPL","Location":"L3.5","Zone":"L3.5","System":"Network","Asset Type":"Secure Edge Machine","Make":"HP","Model":"-","IP Address":"172.168.1.12","Criticality":"High","Architecture File":"SETPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"},
+  {"Site":"SETPL","Location":"L4","Zone":"L4","System":"Network","Asset Type":"Router","Make":"D-Link","Model":"-","IP Address":"-","Criticality":"High","Architecture File":"SETPL.png","VAPT Status":"Pending","Last Scan Date":"","Open Ports":"","Default Password":"No","Patch Level":"","Antivirus":"No","EDR":"No","Firewall Rule Reviewed":"No"}
+];
+
+/* ===== INIT ===== */
+window.addEventListener('DOMContentLoaded',function(){
+  var sites=[],seen={};
+  allData.forEach(function(x){if(!seen[x.Site]){seen[x.Site]=1;sites.push(x.Site);}});
+  var sel=document.getElementById('siteSelect');
+  sites.forEach(function(s){var o=document.createElement('option');o.value=o.text=s;sel.add(o);});
+  ['siteSelect','systemFilter','critFilter','vaptFilter'].forEach(function(id){
+    document.getElementById(id).addEventListener('change',render);
+  });
+  render();
+  initZoom();
+});
+
+function getFiltered(){
+  var d=allData;
+  var site=document.getElementById('siteSelect').value;
+  var sys=document.getElementById('systemFilter').value;
+  var crit=document.getElementById('critFilter').value;
+  var vapt=document.getElementById('vaptFilter').value;
+  if(site) d=d.filter(function(x){return x.Site===site;});
+  if(sys!=='All') d=d.filter(function(x){return x.System===sys;});
+  if(crit!=='All') d=d.filter(function(x){return x.Criticality===crit;});
+  if(vapt!=='All') d=d.filter(function(x){return x['VAPT Status']===vapt;});
+  return d;
+}
+
+function render(){
+  var d=getFiltered();
+  drawKPIs(d); drawSecurity(d); drawRiskBand(d); drawTable(d); updateDiagram(d);
+}
+
+/* ===== KPIs ===== */
+function drawKPIs(d){
+  var hi=d.filter(function(x){return x.Criticality==='High';}).length;
+  var me=d.filter(function(x){return x.Criticality==='Medium';}).length;
+  var ip=d.filter(function(x){return x['IP Address']&&x['IP Address']!=='-';}).length;
+  document.getElementById('cards').innerHTML=
+    kpi('🖥️','Total Assets',d.length,'')+kpi('🔴','Critical Assets',hi,'danger')+
+    kpi('🟡','Medium Assets',me,'warn')+kpi('🌐','IP Assigned',ip,'');
+}
+function drawSecurity(d){
+  var pend=d.filter(function(x){return x['VAPT Status']==='Pending';}).length;
+  var dpwd=d.filter(function(x){return x['Default Password']==='Yes';}).length;
+  var av=d.filter(function(x){return x['Antivirus']==='Yes';}).length;
+  var edr=d.filter(function(x){return x['EDR']==='Yes';}).length;
+  var fw=d.filter(function(x){return x['Firewall Rule Reviewed']==='Yes';}).length;
+  document.getElementById('security').innerHTML=
+    kpi('⏳','Pending VAPT',pend,pend>0?'warn':'good')+
+    kpi('🔑','Default Passwords',dpwd,dpwd>0?'danger':'good')+
+    kpi('🛡','AV Installed',av,av>0?'good':'danger')+
+    kpi('🔬','EDR Protected',edr,edr>0?'good':'danger')+
+    kpi('📋','FW Rules Reviewed',fw,fw>0?'good':'warn');
+}
+function kpi(icon,label,val,type){
+  return '<div class="kpi-card '+(type||'')+'"><span class="kpi-icon">'+icon+'</span><div class="kpi-label">'+label+'</div><div class="kpi-value">'+val+'</div></div>';
+}
+function drawRiskBand(d){
+  var s=calcSiteRisk(d);var c=s>=70?'#00ff9d':s>=40?'#ffb800':'#ff3b5c';
+  document.getElementById('riskBand').innerHTML=
+    '<span class="risk-band-label">🎯 SITE RISK SCORE</span>'+
+    '<div class="risk-bar-outer"><div class="risk-bar-inner" style="width:'+s+'%;background:'+c+'"></div></div>'+
+    '<span class="risk-band-score" style="color:'+c+'">'+s+'/100</span>'+
+    '<span style="font-family:monospace;font-size:11px;color:var(--muted)">'+(s>=70?'✓ ACCEPTABLE':s>=40?'⚠ REVIEW REQUIRED':'✗ CRITICAL')+'</span>';
+}
+
+/* ===== TABLE ===== */
+function drawTable(d){
+  var tb=document.getElementById('tableBody');tb.innerHTML='';
+  document.getElementById('tableCount').textContent=d.length+' asset'+(d.length!==1?'s':'');
+  d.forEach(function(a){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td><span style="font-family:monospace;font-size:11px;color:var(--accent)">'+a.Zone+'</span></td>'+
+      '<td>'+a.System+'</td><td><strong>'+(a['Asset Type']||'').trim()+'</strong></td>'+
+      '<td style="color:var(--muted)">'+a.Make+(a.Model&&a.Model!=='-'?' / '+a.Model:'')+'</td>'+
+      '<td><span style="font-family:monospace;font-size:11px">'+a['IP Address']+'</span></td>'+
+      '<td>'+cBadge(a.Criticality)+'</td><td>'+vBadge(a['VAPT Status'])+'</td>'+
+      '<td>'+yn(a['Antivirus'])+'</td><td>'+yn(a['EDR'])+'</td>';
+    tr.onclick=function(){showDrawer(a);};
+    tb.appendChild(tr);
+  });
+}
+function cBadge(c){if(c==='High')return'<span class="badge-high">HIGH</span>';if(c==='Medium')return'<span class="badge-medium">MED</span>';return c||'—';}
+function vBadge(v){if(v==='Completed')return'<span class="badge-done">✓ DONE</span>';if(v==='Pending')return'<span class="badge-pending">⏳ PENDING</span>';return v||'—';}
+function yn(v){if(v==='Yes')return'<span class="dot-yes">✓</span>';if(v==='No')return'<span class="dot-no">✗</span>';return'—';}
+
+/* ===== DIAGRAM ===== */
+function updateDiagram(d){
+  var img=document.getElementById('diagram');
+  var nd=document.getElementById('noDiagram');
+  var sn=document.getElementById('siteName');
+  var ab=document.getElementById('archBody');
+
+  if(!d.length||!d[0]['Architecture File']||d[0]['Architecture File']==='-'){
+    img.style.display='none'; nd.style.display='flex';
+    sn.textContent='—';
+    document.getElementById('archZoomBar').style.display='none';
+    document.getElementById('archHint').style.display='none';
+    ab.style.cursor='default'; return;
+  }
+  var file=d[0]['Architecture File'];
+  sn.textContent=d[0].Site||'—';
+  ab.style.cursor='zoom-in';
+
+  img.onerror=function(){
+    if(img.src.indexOf('diagrams/')===-1){img.src='diagrams/'+file;}
+    else{
+      img.style.display='none'; nd.style.display='flex';
+      document.getElementById('archZoomBar').style.display='none';
+      document.getElementById('archHint').style.display='none';
+      ab.style.cursor='default';
+    }
+  };
+  img.onload=function(){
+    img.style.display='block'; nd.style.display='none';
+    document.getElementById('archZoomBar').style.display='flex';
+    document.getElementById('archHint').style.display='block';
+    ab.style.cursor='grab';
+    /* reset and fit on site change */
+    _aS=1; _aPx=0; _aPy=0;
+    setTimeout(aZoomFit, 50);
+  };
+  img.src=file;
+}
+
+/* ===== DRAWER ===== */
+function showDrawer(a){
+  document.getElementById('drawerTitle').textContent=(a['Asset Type']||'').trim()||'Asset Details';
+  var f=function(id,v){var e=document.getElementById(id);if(e)e.textContent=v||'—';};
+  f('d_name',(a['Asset Type']||'').trim());f('d_ip',a['IP Address']);f('d_system',a.System);
+  f('d_zone',a.Zone);f('d_vendor',a.Make);f('d_model',(a.Model&&a.Model!=='-')?a.Model:'N/A');
+  f('d_patch',a['Patch Level']||'Unknown');f('d_vapt',a['Last Scan Date']||'Not Scanned');
+  f('d_ports',a['Open Ports']||'Not Scanned');
+  var sf=function(id,v){var e=document.getElementById(id);if(!e)return;e.textContent=v||'—';e.className='dv'+(v==='Yes'?' dot-yes':v==='No'?' dot-no':'');};
+  sf('d_defpwd',a['Default Password']);sf('d_av',a['Antivirus']);sf('d_edr',a['EDR']);sf('d_fw',a['Firewall Rule Reviewed']);
+  var r=calcAssetRisk(a);var c=r>=70?'#ff3b5c':r>=40?'#ffb800':'#00ff9d';
+  var fill=document.getElementById('d_riskFill');if(fill){fill.style.width=r+'%';fill.style.background=c;}
+  var rs=document.getElementById('d_risk');if(rs){rs.textContent=r+'/100';rs.style.color=c;}
+  var co=document.getElementById('d_compliance');if(co){co.textContent=r>=70?'Non-Compliant':r>=40?'Partial Compliance':'Compliant';co.style.color=c;}
+  var cr=document.getElementById('d_crit');if(cr)cr.innerHTML=cBadge(a.Criticality);
+  var ac=document.getElementById('d_action');if(ac){
+    if(r>=70){ac.className='action-box critical';ac.innerHTML='⚠ <strong>Immediate Action Required</strong> — Schedule VAPT scan and patch all vulnerabilities.';}
+    else if(r>=40){ac.className='action-box partial';ac.innerHTML='⚡ <strong>Review Recommended</strong> — Complete pending VAPT and update security controls.';}
+    else{ac.className='action-box ok';ac.innerHTML='✓ <strong>Compliant</strong> — Asset is within acceptable security parameters.';}
+  }
+  document.getElementById('drawer').classList.remove('hidden');
+  document.getElementById('overlay').classList.remove('hidden');
+}
+function closeDrawer(){document.getElementById('drawer').classList.add('hidden');document.getElementById('overlay').classList.add('hidden');}
+
+/* ===== RISK ===== */
+function calcSiteRisk(assets){
+  if(!assets.length)return 0;
+  var t=0;assets.forEach(function(a){t+=calcAssetRisk(a);});
+  return Math.max(0,Math.round(100-t/assets.length));
+}
+function calcAssetRisk(a){
+  var r=0;
+  if(a.Criticality==='High')r+=30;if(a['VAPT Status']==='Pending')r+=25;
+  if(a['Default Password']==='Yes')r+=25;if(a['Antivirus']==='No')r+=10;
+  if(a['EDR']==='No')r+=5;if(a['Firewall Rule Reviewed']==='No')r+=5;
+  return Math.min(r,100);
+}
+
+/* ===== CSV ===== */
+function exportCSV(){
+  var d=getFiltered();if(!d.length){alert('No data');return;}
+  var flds=['Site','Location','Zone','System','Asset Type','Make','Model','IP Address','Criticality','VAPT Status','Last Scan Date','Open Ports','Default Password','Patch Level','Antivirus','EDR','Firewall Rule Reviewed'];
+  var rows=[flds.join(',')];
+  d.forEach(function(a){rows.push(flds.map(function(f){var v=String(a[f]||'').replace(/"/g,'""');return v.indexOf(',')!==-1?'"'+v+'"':v;}).join(','));});
+  var b=new Blob([rows.join('\n')],{type:'text/csv'});
+  var u=URL.createObjectURL(b);var l=document.createElement('a');
+  l.href=u;l.download='HREPL_Assets_'+new Date().toISOString().slice(0,10)+'.csv';l.click();URL.revokeObjectURL(u);
+}
+
+/* =====================
+   INLINE ARCH DIAGRAM ZOOM
+   Scroll to zoom, drag to pan, double-click reset
+   ===================== */
+var _aS=1, _aPx=0, _aPy=0, _aPan=false, _aSx=0, _aSy=0, _aOx=0, _aOy=0;
+
+function initZoom(){
+  var body = document.getElementById('archBody');
+  if(!body) return;
+
+  /* — scroll wheel zoom — */
+  body.addEventListener('wheel', function(e){
+    if(document.getElementById('diagram').style.display==='none') return;
+    e.preventDefault();
+    /* zoom toward mouse cursor position */
+    var rect = body.getBoundingClientRect();
+    var mx = e.clientX - rect.left - rect.width/2;
+    var my = e.clientY - rect.top  - rect.height/2;
+    var delta = e.deltaY > 0 ? -0.15 : 0.15;
+    var newS = Math.min(8, Math.max(0.15, _aS + delta));
+    var ratio = newS / _aS;
+    _aPx = mx + ratio * (_aPx - mx);
+    _aPy = my + ratio * (_aPy - my);
+    _aS = newS;
+    applyAZ(true);
+  }, {passive:false});
+
+  /* — mouse drag pan — */
+  body.addEventListener('mousedown', function(e){
+    if(document.getElementById('diagram').style.display==='none') return;
+    if(e.button!==0) return;
+    _aPan=true; _aSx=e.clientX; _aSy=e.clientY; _aOx=_aPx; _aOy=_aPy;
+    body.classList.add('grabbing');
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', function(e){
+    if(!_aPan) return;
+    _aPx = _aOx + (e.clientX - _aSx);
+    _aPy = _aOy + (e.clientY - _aSy);
+    applyAZ(true);
+  });
+  document.addEventListener('mouseup', function(){
+    if(_aPan){ _aPan=false; document.getElementById('archBody').classList.remove('grabbing'); }
+  });
+
+  /* — double-click reset — */
+  body.addEventListener('dblclick', function(){
+    if(document.getElementById('diagram').style.display==='none') return;
+    aZoomFit();
+  });
+
+  /* — touch: pinch zoom + pan — */
+  var _td=null, _tpx=0, _tpy=0, _tax=0, _tay=0;
+  body.addEventListener('touchstart', function(e){
+    if(e.touches.length===2){
+      _td=Math.hypot(e.touches[1].clientX-e.touches[0].clientX, e.touches[1].clientY-e.touches[0].clientY);
+    } else if(e.touches.length===1){
+      _tpx=e.touches[0].clientX; _tpy=e.touches[0].clientY; _tax=_aPx; _tay=_aPy;
+    }
+  },{passive:true});
+  body.addEventListener('touchmove', function(e){
+    if(e.touches.length===2){
+      e.preventDefault();
+      var nd=Math.hypot(e.touches[1].clientX-e.touches[0].clientX, e.touches[1].clientY-e.touches[0].clientY);
+      if(_td){ _aS=Math.min(8,Math.max(0.15,_aS*(nd/_td))); applyAZ(true); }
+      _td=nd;
+    } else if(e.touches.length===1){
+      _aPx=_tax+(e.touches[0].clientX-_tpx); _aPy=_tay+(e.touches[0].clientY-_tpy); applyAZ(true);
+    }
+  },{passive:false});
+  body.addEventListener('touchend', function(){ _td=null; },{passive:true});
+}
+
+function applyAZ(instant){
+  var w = document.getElementById('archImgWrap');
+  if(!w) return;
+  w.style.transition = instant ? 'none' : 'transform 0.12s ease';
+  w.style.transform = 'translate(calc(-50% + '+_aPx+'px), calc(-50% + '+_aPy+'px)) scale('+_aS+')';
+  var p = document.getElementById('archZoomPct');
+  if(p) p.textContent = Math.round(_aS*100)+'%';
+}
+
+function aZoomIn(){ _aS=Math.min(8,_aS+0.25); applyAZ(false); }
+function aZoomOut(){ _aS=Math.max(0.15,_aS-0.25); applyAZ(false); }
+function aZoomReset(){ _aS=1; _aPx=0; _aPy=0; applyAZ(false); }
+function aZoomFit(){
+  var body=document.getElementById('archBody');
+  var img=document.getElementById('diagram');
+  if(!body||!img) return;
+  var iw=img.naturalWidth||400, ih=img.naturalHeight||300;
+  var bw=body.clientWidth-20, bh=body.clientHeight-20;
+  _aS=Math.min(bw/iw, bh/ih, 1);
+  _aPx=0; _aPy=0;
+  applyAZ(false);
+}
+</script>
+
+</body>
+</html>
